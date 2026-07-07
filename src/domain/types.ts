@@ -1,0 +1,75 @@
+/**
+ * Identificador de um tema (domínio). Corresponde ao valor bruto do campo
+ * `dominio` no JSON de questões — os 6 temas do app são derivados dos
+ * valores distintos desse campo, não de uma lista externa.
+ */
+export type ThemeId = string
+
+/** Uma alternativa de resposta de uma questão. */
+export interface Option {
+  id: string
+  text: string
+}
+
+/** Uma questão normalizada do banco, pronta para uso pelo domínio e pela UI. */
+export interface Question {
+  id: string
+  theme: ThemeId
+  prompt: string
+  options: Option[]
+  /** Id da opção correta — permite embaralhar `options` na exibição sem quebrar a correção. */
+  correctOptionId: string
+  justification: string
+}
+
+/** Resumo de um tema: quantas questões tem no banco e se pode ser selecionado (>= 15). */
+export interface ThemeSummary {
+  theme: ThemeId
+  questionCount: number
+  selectable: boolean
+}
+
+/** Configuração escolhida pelo usuário para gerar um simulado. */
+export interface ExamConfig {
+  themeIds: ThemeId[]
+  questionsPerTheme: number
+  durationMs: number
+}
+
+export type ExamSessionStatus = 'in_progress' | 'submitted' | 'expired'
+
+/** Uma prova em andamento (ou finalizada), com o cronômetro guardado como deadline absoluto. */
+export interface ExamSession {
+  id: string
+  config: ExamConfig
+  questions: Question[]
+  /** Respostas do usuário: id da questão -> id da opção escolhida. */
+  answers: Record<string, string>
+  status: ExamSessionStatus
+  startedAt: string
+  /** Timestamp absoluto (ISO) de expiração — nunca "tempo restante". */
+  deadline: string
+  /** Id da questão em exibição — permite restaurar a tela exatamente de onde parou após reload. */
+  currentQuestionId: string
+  /** Ids das questões já vistas, respondidas ou não — usado para o painel de progresso. */
+  visitedQuestionIds: string[]
+}
+
+/** Pontuação de um tema dentro do resultado final. */
+export interface ThemeScore {
+  theme: ThemeId
+  correct: number
+  total: number
+}
+
+/** Resultado consolidado de um simulado finalizado (enviado ou expirado). */
+export interface ExamResult {
+  id: string
+  sessionId: string
+  completedAt: string
+  totalCorrect: number
+  totalQuestions: number
+  passed: boolean
+  themeScores: ThemeScore[]
+  durationMs: number
+}

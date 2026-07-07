@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx eslint *)",
+      "Bash(echo \"TSC:$?\")",
+      "Bash(npx prettier *)"
+    ]
+  }
+}
