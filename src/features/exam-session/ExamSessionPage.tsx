@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { findNextUnansweredQuestionId } from '@/domain/examSession'
+import { countUnanswered, findNextUnansweredQuestionId } from '@/domain/examSession'
 import type { ExamSession } from '@/domain/types'
-import { createExamSessionRepository } from '@/repositories/instances'
+import { createExamHistoryRepository, createExamSessionRepository } from '@/repositories/instances'
 import { ExamProgressSidebar } from './components/ExamProgressSidebar'
 import { ExamSessionNotFoundState } from './components/ExamSessionNotFoundState'
 import { ExamTimer } from './components/ExamTimer'
+import { FinalizeExamDialog } from './components/FinalizeExamDialog'
 import { QuestionPanel } from './components/QuestionPanel'
 import { useExamSessionStore } from './store/useExamSessionStore'
 
 const examSessionRepository = createExamSessionRepository()
+const examHistoryRepository = createExamHistoryRepository()
 
 interface LocationState {
   session?: ExamSession
@@ -20,6 +22,7 @@ interface LocationState {
 export function ExamSessionPage() {
   const { sessionId } = useParams<{ sessionId: string }>()
   const location = useLocation()
+  const navigate = useNavigate()
   const incomingSession = (location.state as LocationState | null)?.session
 
   const session = useExamSessionStore((state) => state.session)
@@ -27,8 +30,11 @@ export function ExamSessionPage() {
   const hydrate = useExamSessionStore((state) => state.hydrate)
   const answer = useExamSessionStore((state) => state.answer)
   const advanceToNextUnanswered = useExamSessionStore((state) => state.advanceToNextUnanswered)
+  const finalize = useExamSessionStore((state) => state.finalize)
 
   const [isProgressOpen, setIsProgressOpen] = useState(false)
+  const [isFinalizeDialogOpen, setIsFinalizeDialogOpen] = useState(false)
+  const hasFinalizedRef = useRef(false)
 
   useEffect(() => {
     if (!sessionId) return
@@ -37,6 +43,23 @@ export function ExamSessionPage() {
     // render (novo objeto de `location.state`) não deve disparar uma nova hidratação.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, hydrate])
+
+  async function handleFinalize(reason: 'submitted' | 'expired') {
+    if (hasFinalizedRef.current) return
+    hasFinalizedRef.current = true
+
+    const result = await finalize(examSessionRepository, examHistoryRepository, reason)
+    if (result) navigate(`/relatorio/${result.id}`)
+  }
+
+  function handleFinalizeClick() {
+    if (!session) return
+    if (countUnanswered(session) > 0) {
+      setIsFinalizeDialogOpen(true)
+      return
+    }
+    void handleFinalize('submitted')
+  }
 
   if (status === 'loading') return null
   if (status === 'error' || !session) return <ExamSessionNotFoundState />
@@ -75,7 +98,10 @@ export function ExamSessionPage() {
             <span>
               Questão {currentIndex + 1}/{session.questions.length}
             </span>
-            <ExamTimer deadline={session.deadline} />
+            <ExamTimer deadline={session.deadline} onExpire={() => void handleFinalize('expired')} />
+            <Button variant="outline" size="sm" onClick={handleFinalizeClick}>
+              Finalizar
+            </Button>
           </div>
         </header>
 
@@ -91,6 +117,16 @@ export function ExamSessionPage() {
           />
         </div>
       </div>
+
+      <FinalizeExamDialog
+        open={isFinalizeDialogOpen}
+        unansweredCount={countUnanswered(session)}
+        onCancel={() => setIsFinalizeDialogOpen(false)}
+        onConfirm={() => {
+          setIsFinalizeDialogOpen(false)
+          void handleFinalize('submitted')
+        }}
+      />
     </div>
   )
 }

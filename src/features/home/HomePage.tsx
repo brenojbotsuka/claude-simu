@@ -4,23 +4,15 @@ import { useQuery } from '@tanstack/react-query'
 import { EXAM_DURATION_MS, QUESTIONS_PER_THEME, generateExam } from '@/domain/exam'
 import { deriveThemeSummaries, isSelectionValid } from '@/domain/theme'
 import type { ExamConfig } from '@/domain/types'
-import {
-  createExamHistoryRepository,
-  createExamSessionRepository,
-  createQuestionBankRepository,
-} from '@/repositories/instances'
+import { createExamSessionRepository, createQuestionBankRepository } from '@/repositories/instances'
+import { Button } from '@/components/ui/button'
 import { ExamSummaryCard } from './components/ExamSummaryCard'
 import { QuestionBankErrorState } from './components/QuestionBankErrorState'
 import { QuestionBankLoadingSkeleton } from './components/QuestionBankLoadingSkeleton'
-import { RecentExamsPreview } from './components/RecentExamsPreview'
-import { THEME_SELECTION_SECTION_ID, ThemeSelectionGrid } from './components/ThemeSelectionGrid'
+import { ThemeSelectionGrid } from './components/ThemeSelectionGrid'
 import { useThemeSelectionStore } from './store/useThemeSelectionStore'
 
-/** Quantos simulados recentes mostrar na prévia (decisão assumida em design.md §7). */
-const RECENT_EXAMS_LIMIT = 3
-
 const questionBankRepository = createQuestionBankRepository()
-const examHistoryRepository = createExamHistoryRepository()
 const examSessionRepository = createExamSessionRepository()
 
 /** Tela inicial: escolher 4 dos 6 temas, iniciar um simulado, ver os recentes. */
@@ -41,12 +33,6 @@ export function HomePage() {
   const questionsQuery = useQuery({
     queryKey: ['questions'],
     queryFn: () => questionBankRepository.getQuestions(),
-    retry: false,
-  })
-
-  const recentExamsQuery = useQuery({
-    queryKey: ['recent-exams'],
-    queryFn: () => examHistoryRepository.listRecent(RECENT_EXAMS_LIMIT),
     retry: false,
   })
 
@@ -85,18 +71,6 @@ export function HomePage() {
     navigate('/historico')
   }
 
-  function handleStartFirstExam() {
-    document
-      .getElementById(THEME_SELECTION_SECTION_ID)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
-  const recentExamsStatus = recentExamsQuery.isLoading
-    ? 'loading'
-    : recentExamsQuery.isError
-      ? 'error'
-      : 'loaded'
-
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-2">
@@ -116,6 +90,10 @@ export function HomePage() {
         onStart={handleStart}
       />
 
+      <Button variant="link" className="w-fit" onClick={handleViewHistory}>
+        Ver histórico completo →
+      </Button>
+
       {questionsQuery.isLoading && <QuestionBankLoadingSkeleton />}
       {questionsQuery.isError && (
         <QuestionBankErrorState onRetry={() => questionsQuery.refetch()} />
@@ -127,14 +105,6 @@ export function HomePage() {
           onToggleTheme={toggleTheme}
         />
       )}
-
-      <RecentExamsPreview
-        status={recentExamsStatus}
-        results={recentExamsQuery.data ?? []}
-        onRetry={() => recentExamsQuery.refetch()}
-        onViewAll={handleViewHistory}
-        onStartFirstExam={handleStartFirstExam}
-      />
     </div>
   )
 }

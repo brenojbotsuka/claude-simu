@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { ExamSession, Question } from './types'
 import {
   answerQuestion,
+  countUnanswered,
+  finalizeSession,
   findNextUnansweredQuestionId,
   getQuestionStatus,
   groupQuestionsByTheme,
@@ -163,6 +165,42 @@ describe('findNextUnansweredQuestionId', () => {
       },
     })
     expect(findNextUnansweredQuestionId(session, 'Fundamentos-0')).toBeNull()
+  })
+})
+
+describe('countUnanswered', () => {
+  it('retorna 0 quando não há questões pendentes', () => {
+    const session = makeSession({
+      answers: { 'Fundamentos-0': 'opt-0', 'Fundamentos-1': 'opt-0', 'Fundamentos-2': 'opt-0' },
+    })
+    expect(countUnanswered(session)).toBe(0)
+  })
+
+  it('retorna N quando há N questões pendentes', () => {
+    const session = makeSession({ answers: { 'Fundamentos-0': 'opt-0' } })
+    expect(countUnanswered(session)).toBe(2)
+  })
+
+  it('retorna o total de questões quando nenhuma foi respondida', () => {
+    const session = makeSession()
+    expect(countUnanswered(session)).toBe(3)
+  })
+})
+
+describe('finalizeSession', () => {
+  it('transiciona in_progress para submitted', () => {
+    const session = makeSession({ status: 'in_progress' })
+    expect(finalizeSession(session, 'submitted').status).toBe('submitted')
+  })
+
+  it('transiciona in_progress para expired', () => {
+    const session = makeSession({ status: 'in_progress' })
+    expect(finalizeSession(session, 'expired').status).toBe('expired')
+  })
+
+  it('é no-op se a sessão já não está in_progress', () => {
+    const session = makeSession({ status: 'submitted' })
+    expect(finalizeSession(session, 'expired')).toBe(session)
   })
 })
 

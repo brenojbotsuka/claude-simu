@@ -62,6 +62,21 @@ export interface ThemeScore {
   total: number
 }
 
+/** Como uma `ExamSession` foi encerrada: finalização manual ou expiração do cronômetro. */
+export type ExamEndReason = 'submitted' | 'expired'
+
+/** Snapshot congelado de uma questão respondida incorretamente — nunca depende do banco de questões atual. */
+export interface IncorrectQuestionRecord {
+  questionId: string
+  theme: ThemeId
+  /** Número sequencial de exibição durante a prova (1-based), preservando a ordem original. */
+  order: number
+  prompt: string
+  chosenOptionText: string
+  correctOptionText: string
+  justification: string
+}
+
 /** Resultado consolidado de um simulado finalizado (enviado ou expirado). */
 export interface ExamResult {
   id: string
@@ -72,4 +87,8 @@ export interface ExamResult {
   passed: boolean
   themeScores: ThemeScore[]
   durationMs: number
+  /** Como a sessão foi encerrada — distingue finalização manual de expiração do cronômetro. */
+  endReason: ExamEndReason
+  /** Snapshot das questões incorretas, agrupável por `theme`, na ordem original de exibição. */
+  incorrectQuestions: IncorrectQuestionRecord[]
 }

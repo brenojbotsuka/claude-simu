@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { ExamResult } from '@/domain/types'
 import { EXAM_HISTORY_STORAGE_KEY, LocalExamHistoryRepository } from './LocalExamHistoryRepository'
 
-function makeFakeStorage(initial?: ExamResult[]): Pick<Storage, 'getItem'> {
-  const data = initial ? JSON.stringify(initial) : null
+function makeFakeStorage(initial?: ExamResult[]): Pick<Storage, 'getItem' | 'setItem'> {
+  let data = initial ? JSON.stringify(initial) : null
   return {
     getItem: (key: string) => (key === EXAM_HISTORY_STORAGE_KEY ? data : null),
+    setItem: (key: string, value: string) => {
+      if (key === EXAM_HISTORY_STORAGE_KEY) data = value
+    },
   }
 }
 
@@ -19,6 +22,8 @@ function makeResult(overrides: Partial<ExamResult>): ExamResult {
     passed: true,
     themeScores: [],
     durationMs: 60 * 60 * 1000,
+    endReason: 'submitted',
+    incorrectQuestions: [],
     ...overrides,
   }
 }
@@ -54,5 +59,30 @@ describe('LocalExamHistoryRepository', () => {
     const recent = await repository.listRecent(3)
 
     expect(recent.map((r) => r.id)).toEqual(['recente', 'meio', 'antigo'])
+  })
+
+  it('save seguido de get faz round-trip', async () => {
+    const repository = new LocalExamHistoryRepository(makeFakeStorage())
+    const result = makeResult({ id: 'novo' })
+
+    await repository.save(result)
+
+    expect(await repository.get('novo')).toEqual(result)
+  })
+
+  it('get com id inexistente retorna null', async () => {
+    const repository = new LocalExamHistoryRepository(makeFakeStorage([makeResult({ id: 'a' })]))
+
+    expect(await repository.get('inexistente')).toBeNull()
+  })
+
+  it('save de dois resultados não sobrescreve o anterior', async () => {
+    const repository = new LocalExamHistoryRepository(makeFakeStorage())
+
+    await repository.save(makeResult({ id: 'primeiro' }))
+    await repository.save(makeResult({ id: 'segundo' }))
+
+    expect(await repository.get('primeiro')).not.toBeNull()
+    expect(await repository.get('segundo')).not.toBeNull()
   })
 })

@@ -64,4 +64,37 @@ describe('ExamTimer', () => {
 
     expect(screen.queryByText(/restante(s)? de simulado\./)).not.toBeInTheDocument()
   })
+
+  it('chama onExpire uma única vez ao cruzar zero', () => {
+    const now = new Date('2026-01-01T00:00:00.000Z')
+    vi.setSystemTime(now)
+    const deadline = new Date(now.getTime() + 2000).toISOString()
+    const onExpire = vi.fn()
+
+    render(<ExamTimer deadline={deadline} onExpire={onExpire} />)
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(onExpire).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(onExpire).toHaveBeenCalledTimes(1)
+  })
+
+  it('não chama onExpire antes do tempo esgotar', () => {
+    const now = new Date('2026-01-01T00:00:00.000Z')
+    vi.setSystemTime(now)
+    const deadline = new Date(now.getTime() + 5000).toISOString()
+    const onExpire = vi.fn()
+
+    render(<ExamTimer deadline={deadline} onExpire={onExpire} />)
+
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(onExpire).not.toHaveBeenCalled()
+  })
 })

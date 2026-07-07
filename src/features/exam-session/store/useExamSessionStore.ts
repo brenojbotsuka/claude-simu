@@ -1,6 +1,13 @@
 import { create } from 'zustand'
-import { answerQuestion, findNextUnansweredQuestionId, visitQuestion } from '@/domain/examSession'
-import type { ExamSession } from '@/domain/types'
+import { scoreExam } from '@/domain/examReport'
+import {
+  answerQuestion,
+  finalizeSession,
+  findNextUnansweredQuestionId,
+  visitQuestion,
+} from '@/domain/examSession'
+import type { ExamEndReason, ExamResult, ExamSession } from '@/domain/types'
+import type { ExamHistoryRepository } from '@/repositories/ExamHistoryRepository'
 import type { ExamSessionRepository } from '@/repositories/ExamSessionRepository'
 
 export type ExamSessionStoreStatus = 'loading' | 'error' | 'ready'
@@ -24,6 +31,16 @@ interface ExamSessionState {
   answer: (repository: ExamSessionRepository, questionId: string, optionId: string) => Promise<void>
   /** Avança para a próxima questão não respondida, se houver, e persiste. */
   advanceToNextUnanswered: (repository: ExamSessionRepository) => Promise<void>
+  /**
+   * Encerra a sessão atual com `reason`, apura o resultado e persiste ambos.
+   * Retorna `null` sem persistir nada se não houver sessão ou ela já não
+   * estiver `in_progress` (idempotência entre finalização manual e expiração).
+   */
+  finalize: (
+    sessionRepository: ExamSessionRepository,
+    historyRepository: ExamHistoryRepository,
+    reason: ExamEndReason,
+  ) => Promise<ExamResult | null>
 }
 
 /** Estado da sessão de prova em andamento, com persistência write-through via {@link ExamSessionRepository}. */
@@ -76,5 +93,18 @@ export const useExamSessionStore = create<ExamSessionState>((set, get) => ({
     const updated = visitQuestion(session, nextQuestionId)
     set({ session: updated })
     await repository.save(updated)
+  },
+
+  async finalize(sessionRepository, historyRepository, reason) {
+    const { session } = get()
+    if (!session || session.status !== 'in_progress') return null
+
+    const finalized = finalizeSession(session, reason)
+    const result = scoreExam(finalized)
+
+    await Promise.all([sessionRepository.save(finalized), historyRepository.save(result)])
+    set({ session: finalized })
+
+    return result
   },
 }))

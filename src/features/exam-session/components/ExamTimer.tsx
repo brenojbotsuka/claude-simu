@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getRemainingMs, getTimeAnnouncementThreshold } from '@/domain/timer'
 import { cn } from '@/lib/utils'
 
 export interface ExamTimerProps {
   /** Timestamp absoluto (ISO) de expiração da sessão. */
   deadline: string
+  /** Chamado exatamente uma vez quando o tempo restante chega a zero. */
+  onExpire?: () => void
 }
 
 function formatHms(remainingMs: number): string {
@@ -27,10 +29,11 @@ function announcementMessage(remainingMinutes: number): string {
  * limiares de 30/10/5/1 min restantes, escalando de `polite` para
  * `assertive` no limiar final — nunca anuncia a cada segundo.
  */
-export function ExamTimer({ deadline }: ExamTimerProps) {
+export function ExamTimer({ deadline, onExpire }: ExamTimerProps) {
   const [now, setNow] = useState(() => new Date())
   const [announcement, setAnnouncement] = useState('')
   const [lastAnnouncedThreshold, setLastAnnouncedThreshold] = useState<number | null>(null)
+  const hasExpiredRef = useRef(false)
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(new Date()), 1000)
@@ -39,6 +42,13 @@ export function ExamTimer({ deadline }: ExamTimerProps) {
 
   const remainingMs = getRemainingMs(deadline, now)
   const threshold = getTimeAnnouncementThreshold(remainingMs)
+
+  useEffect(() => {
+    if (remainingMs === 0 && !hasExpiredRef.current) {
+      hasExpiredRef.current = true
+      onExpire?.()
+    }
+  }, [remainingMs, onExpire])
 
   // Ajuste de estado durante a renderização (padrão documentado do React para
   // "lembrar" um valor entre renders sem efeito): dispara uma única

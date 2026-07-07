@@ -1,4 +1,4 @@
-import type { ExamSession, Question, ThemeId } from './types'
+import type { ExamEndReason, ExamSession, Question, ThemeId } from './types'
 
 /** Compara a opção escolhida com `correctOptionId` da questão. */
 export function isAnswerCorrect(question: Question, optionId: string): boolean {
@@ -109,4 +109,21 @@ export function visitQuestion(session: ExamSession, questionId: string): ExamSes
       ? session.visitedQuestionIds
       : [...session.visitedQuestionIds, questionId],
   }
+}
+
+/** Quantidade de questões de `session.questions` que ainda não têm resposta registrada. */
+export function countUnanswered(session: ExamSession): number {
+  return session.questions.filter((question) => session.answers[question.id] === undefined).length
+}
+
+/**
+ * Encerra a sessão com `reason` (`'submitted'` ou `'expired'`). No-op (mesma
+ * referência) se a sessão já não estiver `in_progress` — garante idempotência
+ * entre a finalização manual e a expiração automática do cronômetro, que
+ * podem competir pela mesma sessão.
+ */
+export function finalizeSession(session: ExamSession, reason: ExamEndReason): ExamSession {
+  if (session.status !== 'in_progress') return session
+
+  return { ...session, status: reason }
 }

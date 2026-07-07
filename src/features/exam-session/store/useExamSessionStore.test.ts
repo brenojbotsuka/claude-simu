@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { ExamSession } from '@/domain/types'
+import type { ExamResult, ExamSession } from '@/domain/types'
+import type { ExamHistoryRepository } from '@/repositories/ExamHistoryRepository'
 import type { ExamSessionRepository } from '@/repositories/ExamSessionRepository'
 import { useExamSessionStore } from './useExamSessionStore'
 
@@ -51,6 +52,19 @@ function makeFakeRepository(initial?: ExamSession): ExamSessionRepository {
     get: async (sessionId) => store.get(sessionId) ?? null,
     save: async (session) => {
       store.set(session.id, session)
+    },
+  }
+}
+
+function makeFakeHistoryRepository(): ExamHistoryRepository & { saved: ExamResult[] } {
+  const saved: ExamResult[] = []
+
+  return {
+    saved,
+    listRecent: async (limit) => saved.slice(0, limit),
+    get: async (resultId) => saved.find((r) => r.id === resultId) ?? null,
+    save: async (result) => {
+      saved.push(result)
     },
   }
 }
@@ -145,5 +159,48 @@ describe('useExamSessionStore', () => {
     expect(useExamSessionStore.getState().session?.currentQuestionId).toBe(
       session.currentQuestionId,
     )
+  })
+
+  describe('finalize', () => {
+    it('finaliza uma sessão in_progress e persiste em ambos os repositórios', async () => {
+      const session = makeSession({ answers: { 'q-0': 'opt-0' } })
+      const sessionRepository = makeFakeRepository(session)
+      const historyRepository = makeFakeHistoryRepository()
+      await useExamSessionStore.getState().hydrate(sessionRepository, session.id)
+
+      const result = await useExamSessionStore
+        .getState()
+        .finalize(sessionRepository, historyRepository, 'submitted')
+
+      expect(result).not.toBeNull()
+      expect(useExamSessionStore.getState().session?.status).toBe('submitted')
+      expect((await sessionRepository.get(session.id))?.status).toBe('submitted')
+      expect(historyRepository.saved).toHaveLength(1)
+    })
+
+    it('retorna null e não persiste nada se a sessão já não está in_progress', async () => {
+      const session = makeSession({ status: 'submitted' })
+      const sessionRepository = makeFakeRepository(session)
+      const historyRepository = makeFakeHistoryRepository()
+      await useExamSessionStore.getState().hydrate(sessionRepository, session.id)
+
+      const result = await useExamSessionStore
+        .getState()
+        .finalize(sessionRepository, historyRepository, 'expired')
+
+      expect(result).toBeNull()
+      expect(historyRepository.saved).toHaveLength(0)
+    })
+
+    it('retorna null quando não há sessão hidratada', async () => {
+      const sessionRepository = makeFakeRepository()
+      const historyRepository = makeFakeHistoryRepository()
+
+      const result = await useExamSessionStore
+        .getState()
+        .finalize(sessionRepository, historyRepository, 'submitted')
+
+      expect(result).toBeNull()
+    })
   })
 })

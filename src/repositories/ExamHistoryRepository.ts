@@ -8,4 +8,8 @@ import type { ExamResult } from '@/domain/types'
 export interface ExamHistoryRepository {
   /** Os `limit` resultados mais recentes, ordenados do mais novo para o mais antigo. */
   listRecent(limit: number): Promise<ExamResult[]>
+  /** O resultado com este id, ou `null` se não existir. */
+  get(resultId: string): Promise<ExamResult | null>
+  /** Persiste permanentemente um novo resultado (append — resultados nunca são sobrescritos). */
+  save(result: ExamResult): Promise<void>
 }

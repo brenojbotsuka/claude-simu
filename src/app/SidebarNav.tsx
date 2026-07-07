@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 const FUNCTIONAL_ITEMS = [
   { label: 'Início', to: '/' },
   { label: 'Banco de Questões', to: '/banco-de-questoes' },
+  { label: 'Histórico', to: '/historico' },
 ]
 
 export interface SidebarNavProps {
@@ -56,7 +57,6 @@ export function SidebarNav({ onNavigate }: SidebarNavProps) {
             </NavLink>
           </li>
         ))}
-        <DisabledNavItem label="Histórico" />
       </ul>
 
       <ul>
