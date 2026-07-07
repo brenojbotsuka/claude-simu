@@ -23,6 +23,7 @@ const meta: Meta<typeof QuestionPanel> = {
     question,
     onSelect: fn(),
     onAdvance: fn(),
+    onViewResult: fn(),
     hasNextUnanswered: true,
   },
 }
@@ -36,7 +37,7 @@ export const Respondida: Story = {
   args: { selectedOptionId: 'opt-1' },
 }
 
-export const UltimaPendente: Story = {
-  name: 'Última pendente (controle desabilitado)',
+export const VerResultado: Story = {
+  name: 'Última respondida (Ver resultado)',
   args: { selectedOptionId: 'opt-0', hasNextUnanswered: false },
 }

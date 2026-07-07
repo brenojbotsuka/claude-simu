@@ -103,7 +103,7 @@ test('acessar uma sessão inexistente mostra o estado de erro', async ({ page })
   await expect(page).toHaveURL('/')
 })
 
-test('quando todas as questões já foram respondidas, o controle de avançar reflete esse estado', async ({
+test('quando todas as questões já foram respondidas, o controle de avançar vira "Ver resultado" habilitado', async ({
   page,
 }) => {
   const theme = 'Tema de Teste'
@@ -133,9 +133,49 @@ test('quando todas as questões já foram respondidas, o controle de avançar re
   await seedExamSession(page, session)
   await page.goto(`/prova/${session.id}`)
 
-  const advanceButton = page.getByRole('button', { name: 'Todas as questões respondidas' })
-  await expect(advanceButton).toBeVisible()
-  await expect(advanceButton).toBeDisabled()
+  const viewResultButton = page.getByRole('button', { name: 'Ver resultado' })
+  await expect(viewResultButton).toBeVisible()
+  await expect(viewResultButton).toBeEnabled()
+})
+
+test('clicar em "Ver resultado" após responder a última questão pendente finaliza e navega para o relatório', async ({
+  page,
+}) => {
+  const theme = 'Tema de Teste'
+  const questions: Question[] = Array.from({ length: 2 }, (_, index) => ({
+    id: `q-${index}`,
+    theme,
+    prompt: `Pergunta de teste ${index}`,
+    options: [
+      { id: 'opt-0', text: 'A' },
+      { id: 'opt-1', text: 'B' },
+    ],
+    correctOptionId: 'opt-0',
+    justification: 'Justificativa de teste.',
+  }))
+
+  const config: ExamConfig = {
+    themeIds: [theme],
+    questionsPerTheme: 2,
+    durationMs: EXAM_DURATION_MS,
+  }
+
+  // Deixa apenas a última questão sem resposta, com ela como questão atual.
+  let session = generateExam(config, questions)
+  session = answerQuestion(session, session.questions[0].id, session.questions[0].correctOptionId)
+  session = { ...session, currentQuestionId: session.questions[1].id }
+
+  await seedExamSession(page, session)
+  await page.goto(`/prova/${session.id}`)
+
+  await page.getByRole('radio').first().click()
+
+  const viewResultButton = page.getByRole('button', { name: 'Ver resultado' })
+  await expect(viewResultButton).toBeEnabled()
+  await viewResultButton.click()
+
+  await expect(page).toHaveURL(/\/relatorio\/[\w-]+/)
+  await expect(page.getByText(/^(Aprovado|Reprovado)$/)).toBeVisible()
 })
 
 test('a navegação global fica oculta durante a prova e o brand leva de volta ao Início', async ({

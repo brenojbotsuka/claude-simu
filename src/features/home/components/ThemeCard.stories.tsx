@@ -30,7 +30,14 @@ export const DisabledLimiteAtingido: Story = {
 
 export const DisabledQuestoesInsuficientes: Story = {
   args: {
+    questionCount: 0,
+    disabledReason: 'Nenhuma questão disponível para este tema',
+  },
+}
+
+export const ComNotaDeComplemento: Story = {
+  args: {
     questionCount: 8,
-    disabledReason: 'Só 8 questões disponíveis (mínimo 15)',
+    paddingNote: '+ 7 de outro tema',
   },
 }

@@ -10,6 +10,8 @@ export interface ThemeCardProps {
   selected: boolean
   /** Presente quando o tema não pode ser (des)selecionado; o texto vira a descrição acessível do card. */
   disabledReason?: string
+  /** Nota de complemento quando o tema tem menos questões próprias que o necessário (ex. "+ 7 de outro tema"). Entra na mesma descrição acessível da contagem. */
+  paddingNote?: string
   onToggle: () => void
 }
 
@@ -23,6 +25,7 @@ export function ThemeCard({
   questionCount,
   selected,
   disabledReason,
+  paddingNote,
   onToggle,
 }: ThemeCardProps) {
   const disabled = Boolean(disabledReason)
@@ -69,6 +72,7 @@ export function ThemeCard({
           <span className="font-semibold">{theme}</span>
           <span id={descriptionId} className="font-mono text-sm text-muted-foreground">
             {questionCount} questões
+            {paddingNote ? ` (${paddingNote})` : ''}
             {disabledReason ? ` — ${disabledReason}` : ''}
           </span>
         </div>

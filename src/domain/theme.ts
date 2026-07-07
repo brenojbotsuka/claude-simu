@@ -1,7 +1,7 @@
 import type { Question, ThemeId, ThemeSummary } from './types'
 
 /** Quantidade mínima de questões que um tema precisa ter para ser selecionável. */
-export const MIN_QUESTIONS_PER_THEME = 15
+export const MIN_QUESTIONS_PER_THEME = 1
 
 /** Quantidade de temas que devem ser escolhidos para montar um simulado. */
 export const REQUIRED_THEME_COUNT = 4

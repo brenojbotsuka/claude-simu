@@ -13,6 +13,8 @@ export interface QuestionPanelProps {
   /** Se existe alguma questão não respondida para onde avançar. */
   hasNextUnanswered: boolean
   onAdvance: () => void
+  /** Finaliza o simulado e navega para o resultado (chamado quando não há mais questões pendentes). */
+  onViewResult: () => void
 }
 
 /**
@@ -26,6 +28,7 @@ export function QuestionPanel({
   onSelect,
   hasNextUnanswered,
   onAdvance,
+  onViewResult,
 }: QuestionPanelProps) {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -62,9 +65,11 @@ export function QuestionPanel({
       )}
 
       <div className="flex justify-end">
-        <Button onClick={onAdvance} disabled={!hasNextUnanswered}>
-          {hasNextUnanswered ? 'Próxima questão não respondida >' : 'Todas as questões respondidas'}
-        </Button>
+        {hasNextUnanswered ? (
+          <Button onClick={onAdvance}>Próxima questão não respondida &gt;</Button>
+        ) : (
+          <Button onClick={onViewResult}>Ver resultado</Button>
+        )}
       </div>
     </div>
   )

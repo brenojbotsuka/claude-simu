@@ -130,8 +130,9 @@ Opcionais / de reforço:
 - **Fonte das questões e dos temas:** um arquivo **JSON** com uma lista de questões. Cada questão contém `dominio` (tema), `questao`, `alternativas`, `resposta_correta` e `justificativa`. A **taxonomia dos 6 temas é derivada** dos valores distintos de `dominio` — o JSON é a fonte da verdade (não há blueprint externo separado a conciliar).
 - **Contrato do JSON (validado por Zod no carregamento).** Invariantes obrigatórias:
   - `resposta_correta` é o **índice base 0** da alternativa correta; deve satisfazer `0 ≤ resposta_correta < alternativas.length`.
-  - Cada `dominio` presente deve ter **≥ 15 questões** para ser selecionável — caso contrário `generateExam` não consegue montar aquele tema.
+  - Cada `dominio` presente deve ter **≥ 1 questão** para ser selecionável (`MIN_QUESTIONS_PER_THEME = 1`, feature `padding-domain`, 2026-07-07) — só bloqueia com 0 questões próprias.
   - Ao normalizar para o domínio, converter o índice em `correctOptionId` (marcar a opção correta por id), para que embaralhar as alternativas na exibição não quebre a correção.
+- **Padding de domínio (feature `padding-domain`, 2026-07-07):** um tema selecionado com menos de `QUESTIONS_PER_THEME` (15) questões próprias tem a seção completada por questões emprestadas de outro tema selecionado, sorteado aleatoriamente (com re-sorteio se o doador não tiver questões suficientes). A questão emprestada carrega `theme` = tema de exibição (onde aparece na prova, usado por `scoreExam`/agrupamento) e `sourceTheme` = tema de origem real no banco — campo presente só em cópias dentro de uma `ExamSession`, nunca no banco de questões. Se nenhum doador entre os temas selecionados tiver questões suficientes, `generateExam` lança erro (caso patológico, não esperado com o banco real). Na tela inicial, um tema com 0 questões continua bloqueado; um tema com 1–14 questões próprias fica selecionável normalmente, com uma nota de complemento (ex. "+ 7 de outro tema").
 - **Repositório de questões:** interface `QuestionBankRepository` — hoje carrega e valida o JSON local, amanhã consome a API Python, sem alterar a UI.
 - **Cronômetro:** armazenar o **timestamp de expiração** (deadline absoluto), não o tempo restante; recalcular o restante a cada render; encerrar automaticamente ao expirar. Sobrevive a reload.
 - **Cronômetro + leitor de tela:** anunciar apenas em limiares (30/10/5/1 min restantes), escalando de `polite` para `assertive` no fim — nunca `aria-live` a cada segundo.
@@ -142,5 +143,12 @@ Opcionais / de reforço:
 1. ✅ **Critério de aprovação:** ≥ 46 acertos = Aprovado; ≤ 45 = Reprovado.
 2. ✅ **Gerenciamento de estado:** Zustand.
 3. ✅ **Fonte de dados / temas:** JSON de questões (`dominio`, `questao`, `alternativas`, `resposta_correta` [índice base 0], `justificativa`); os 6 temas derivam do campo `dominio`.
+
+### Itens fechados nesta revisão (2026-07-07) — feature `padding-domain`
+1. ✅ **Piso mínimo de seleção:** só bloqueia tema com 0 questões próprias; `MIN_QUESTIONS_PER_THEME` passa de 15 para 1.
+2. ✅ **Padding em cascata:** tema com poucas questões próprias sorteia doador entre os demais selecionados; re-sorteia se o doador não tiver questões suficientes.
+3. ✅ **Atribuição no resultado:** questão emprestada conta para o tema de exibição (`theme`); origem real fica em `sourceTheme`, sem alterar `scoreExam`/`groupQuestionsByTheme`.
+4. ✅ **Doador repetido:** permitido — cada tema pequeno sorteia doador independentemente.
+5. ✅ **Contagem na tela inicial:** mantém a contagem real e adiciona nota de complemento (ex. "+ 7 de outro tema") quando `questionCount < QUESTIONS_PER_THEME`.
 
 _Nenhum item em aberto no momento._

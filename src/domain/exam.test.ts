@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ExamConfig, Question } from './types'
 import { EXAM_DURATION_MS, QUESTIONS_PER_THEME, generateExam } from './exam'
 
@@ -106,5 +106,129 @@ describe('generateExam', () => {
     const started = new Date(session.startedAt).getTime()
     const deadline = new Date(session.deadline).getTime()
     expect(deadline - started).toBe(EXAM_DURATION_MS)
+  })
+})
+
+describe('generateExam — padding de domínio pequeno', () => {
+  it('domínio com >= 15 questões próprias não tem nenhuma questão com sourceTheme', () => {
+    const session = generateExam(config, questionPool)
+    expect(session.questions.every((q) => q.sourceTheme === undefined)).toBe(true)
+  })
+
+  it('domínio com 8 questões próprias completa com 7 emprestadas de outro tema selecionado', () => {
+    const smallThemes = ['Pequeno', 'Fundamentos', 'Prompt', 'Seguranca']
+    const smallPool = [
+      ...makeQuestions('Pequeno', 8),
+      ...makeQuestions('Fundamentos', 25),
+      ...makeQuestions('Prompt', 25),
+      ...makeQuestions('Seguranca', 25),
+    ]
+    const smallConfig: ExamConfig = { ...config, themeIds: smallThemes }
+
+    const session = generateExam(smallConfig, smallPool)
+    const pequenoSection = session.questions.filter((q) => q.theme === 'Pequeno')
+
+    expect(pequenoSection).toHaveLength(QUESTIONS_PER_THEME)
+    expect(new Set(pequenoSection.map((q) => q.id)).size).toBe(QUESTIONS_PER_THEME)
+
+    const borrowed = pequenoSection.filter((q) => q.sourceTheme !== undefined)
+    expect(borrowed).toHaveLength(7)
+    for (const question of borrowed) {
+      expect(['Fundamentos', 'Prompt', 'Seguranca']).toContain(question.sourceTheme)
+    }
+
+    const own = pequenoSection.filter((q) => q.sourceTheme === undefined)
+    expect(own).toHaveLength(8)
+  })
+
+  it('simulado completo com 1 domínio pequeno entre os 4 continua com 60 questões', () => {
+    const smallThemes = ['Pequeno', 'Fundamentos', 'Prompt', 'Seguranca']
+    const smallPool = [
+      ...makeQuestions('Pequeno', 8),
+      ...makeQuestions('Fundamentos', 25),
+      ...makeQuestions('Prompt', 25),
+      ...makeQuestions('Seguranca', 25),
+    ]
+    const smallConfig: ExamConfig = { ...config, themeIds: smallThemes }
+
+    const session = generateExam(smallConfig, smallPool)
+    expect(session.questions).toHaveLength(60)
+  })
+
+  it('re-sorteia outro doador quando o primeiro sorteado não tem questões suficientes', () => {
+    const smallThemes = ['Pequeno', 'DoadorPequeno', 'Fundamentos']
+    const smallPool = [
+      ...makeQuestions('Pequeno', 8),
+      // DoadorPequeno tem sua própria cota de 15 completa, mas só 3 de sobra —
+      // insuficiente para emprestar as 7 que faltam a "Pequeno", forçando o
+      // re-sorteio para o próximo doador candidato.
+      ...makeQuestions('DoadorPequeno', 18),
+      ...makeQuestions('Fundamentos', 25),
+    ]
+    const smallConfig: ExamConfig = {
+      themeIds: smallThemes,
+      questionsPerTheme: QUESTIONS_PER_THEME,
+      durationMs: EXAM_DURATION_MS,
+    }
+
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const session = generateExam(smallConfig, smallPool)
+    const pequenoSection = session.questions.filter((q) => q.theme === 'Pequeno')
+    const borrowed = pequenoSection.filter((q) => q.sourceTheme !== undefined)
+
+    expect(borrowed.every((q) => q.sourceTheme === 'Fundamentos')).toBe(true)
+
+    randomSpy.mockRestore()
+  })
+
+  it('o doador pode variar entre gerações (não é determinístico fixo)', () => {
+    const smallThemes = ['Pequeno', 'Fundamentos', 'Prompt', 'Seguranca']
+    const smallPool = [
+      ...makeQuestions('Pequeno', 8),
+      ...makeQuestions('Fundamentos', 25),
+      ...makeQuestions('Prompt', 25),
+      ...makeQuestions('Seguranca', 25),
+    ]
+    const smallConfig: ExamConfig = { ...config, themeIds: smallThemes }
+
+    const donors = Array.from({ length: 30 }, () => {
+      const session = generateExam(smallConfig, smallPool)
+      const borrowed = session.questions.find(
+        (q) => q.theme === 'Pequeno' && q.sourceTheme !== undefined,
+      )
+      return borrowed?.sourceTheme
+    })
+
+    expect(new Set(donors).size).toBeGreaterThan(1)
+  })
+
+  it('nenhuma questão emprestada aparece duplicada em mais de um tema do simulado', () => {
+    const smallThemes = ['Pequeno', 'Fundamentos', 'Prompt', 'Seguranca']
+    const smallPool = [
+      ...makeQuestions('Pequeno', 8),
+      ...makeQuestions('Fundamentos', 25),
+      ...makeQuestions('Prompt', 25),
+      ...makeQuestions('Seguranca', 25),
+    ]
+    const smallConfig: ExamConfig = { ...config, themeIds: smallThemes }
+
+    for (let i = 0; i < 20; i++) {
+      const session = generateExam(smallConfig, smallPool)
+      const ids = session.questions.map((q) => q.id)
+      expect(new Set(ids).size).toBe(ids.length)
+    }
+  })
+
+  it('lança erro quando nenhum doador entre os selecionados tem questões suficientes', () => {
+    const smallThemes = ['Pequeno', 'OutroPequeno']
+    const smallPool = [...makeQuestions('Pequeno', 8), ...makeQuestions('OutroPequeno', 3)]
+    const smallConfig: ExamConfig = {
+      themeIds: smallThemes,
+      questionsPerTheme: QUESTIONS_PER_THEME,
+      durationMs: EXAM_DURATION_MS,
+    }
+
+    expect(() => generateExam(smallConfig, smallPool)).toThrow()
   })
 })

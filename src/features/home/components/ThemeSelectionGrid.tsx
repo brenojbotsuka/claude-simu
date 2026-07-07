@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { ThemeCard } from './ThemeCard'
-import { MIN_QUESTIONS_PER_THEME, REQUIRED_THEME_COUNT } from '@/domain/theme'
+import { REQUIRED_THEME_COUNT } from '@/domain/theme'
+import { QUESTIONS_PER_THEME } from '@/domain/exam'
 import type { ThemeId, ThemeSummary } from '@/domain/types'
 
 /** Id da seção, usado para rolar/focar até aqui (ex.: a partir do estado vazio de recentes). */
@@ -16,8 +17,10 @@ export interface ThemeSelectionGridProps {
 /**
  * Seção "Escolha os temas": grade de {@link ThemeCard} + contador de
  * seleção. Bloqueia novos temas ao atingir {@link REQUIRED_THEME_COUNT} e
- * mantém sempre selecionáveis os temas com menos de
- * {@link MIN_QUESTIONS_PER_THEME} questões marcados como indisponíveis.
+ * marca como indisponível apenas o tema sem nenhuma questão; temas com
+ * menos de {@link QUESTIONS_PER_THEME} questões próprias permanecem
+ * selecionáveis e exibem uma nota de complemento (o padding real só é
+ * decidido na geração do simulado).
  */
 export function ThemeSelectionGrid({
   summaries,
@@ -46,10 +49,15 @@ export function ThemeSelectionGrid({
       >
         {summaries.map((summary) => {
           const selected = selectedThemeIds.includes(summary.theme)
-          const disabledReason = !summary.selectable
-            ? `Só ${summary.questionCount} questões disponíveis (mínimo ${MIN_QUESTIONS_PER_THEME})`
-            : limitReached && !selected
-              ? `Você já selecionou ${REQUIRED_THEME_COUNT} temas`
+          const disabledReason =
+            summary.questionCount === 0
+              ? 'Nenhuma questão disponível para este tema'
+              : limitReached && !selected
+                ? `Você já selecionou ${REQUIRED_THEME_COUNT} temas`
+                : undefined
+          const paddingNote =
+            summary.questionCount > 0 && summary.questionCount < QUESTIONS_PER_THEME
+              ? `+ ${QUESTIONS_PER_THEME - summary.questionCount} de outro tema`
               : undefined
 
           return (
@@ -59,6 +67,7 @@ export function ThemeSelectionGrid({
               questionCount={summary.questionCount}
               selected={selected}
               disabledReason={disabledReason}
+              paddingNote={disabledReason ? undefined : paddingNote}
               onToggle={() => onToggleTheme(summary.theme)}
             />
           )

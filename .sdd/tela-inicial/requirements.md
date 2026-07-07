@@ -42,7 +42,7 @@ Secundariamente, é também o lugar natural para o usuário alcançar o históri
 2. Permitir marcar e desmarcar cada tema livremente até o limite de 4 selecionados simultaneamente.
 3. Impedir a seleção de um 5º tema enquanto 4 já estiverem marcados (os temas não selecionados ficam indisponíveis para novo clique, sem impedir desmarcar um já selecionado).
 4. Exibir a contagem atual de temas selecionados em relação ao alvo (ex.: "2 de 4 selecionados").
-5. Um tema cujo banco de questões tenha **menos de 15 questões** deve aparecer como indisponível para seleção, com indicação textual do motivo (não apenas visual/cor).
+5. Um tema **sem nenhuma questão** no banco deve aparecer como indisponível para seleção, com indicação textual do motivo (não apenas visual/cor). Um tema com de 1 a 14 questões próprias permanece selecionável — o simulado completa as questões faltantes com um tema doador na geração (ver `padding-domain`) — e exibe uma nota de complemento não bloqueante (ex. "+ 7 de outro tema").
 6. A ação de iniciar o simulado só fica disponível quando exatamente 4 temas estiverem selecionados.
 7. Ao iniciar, o sistema aciona a geração do simulado (60 questões: 15 por tema selecionado, embaralhadas) e navega para a tela de prova.
 8. Exibir um estado de carregamento enquanto o banco de questões está sendo carregado/validado.
@@ -73,7 +73,7 @@ Herdados do CLAUDE.md, aplicados especificamente a esta tela:
 
 Ao abrir o app, o usuário vê a tela inicial com os 6 temas listados. Enquanto o banco de questões carrega, a tela mostra um indicador de carregamento no lugar da lista de temas. Se o carregamento falhar (arquivo ausente, JSON inválido conforme o contrato Zod), a tela mostra uma mensagem de erro com opção de tentar novamente, e nenhum tema é selecionável.
 
-Com o banco carregado, o usuário marca temas um a um. Um contador mostra o progresso ("N de 4 selecionados"). Ao atingir 4, os temas restantes não selecionados ficam desabilitados — o usuário só consegue mexer na seleção desmarcando um dos 4 já escolhidos. Um tema com menos de 15 questões no banco aparece desabilitado desde o início, com um texto explicando por que não pode ser escolhido.
+Com o banco carregado, o usuário marca temas um a um. Um contador mostra o progresso ("N de 4 selecionados"). Ao atingir 4, os temas restantes não selecionados ficam desabilitados — o usuário só consegue mexer na seleção desmarcando um dos 4 já escolhidos. Um tema sem nenhuma questão no banco aparece desabilitado desde o início, com um texto explicando por que não pode ser escolhido. Um tema com menos de 15 questões próprias (mas pelo menos 1) permanece selecionável normalmente, mostrando uma nota de complemento (ex. "+ 7 de outro tema") — o simulado completa a diferença com um tema doador na geração.
 
 O botão de iniciar simulado permanece desabilitado até que exatamente 4 temas válidos estejam selecionados. Ao clicar, o sistema gera o simulado (15 questões aleatórias de cada tema selecionado, embaralhadas) e o usuário é levado à tela de prova, já com o cronômetro de 2 horas iniciado.
 
@@ -98,7 +98,8 @@ Em algum ponto da tela (ex.: cabeçalho, rodapé, ou associado à prévia de rec
 - Dado 3 temas selecionados, quando o usuário seleciona um 4º tema, então o contador mostra "4 de 4 selecionados" e o botão de iniciar fica habilitado.
 - Dado 4 temas selecionados, quando o usuário tenta selecionar um 5º tema, então a seleção é bloqueada e os temas não escolhidos permanecem/ficam desabilitados.
 - Dado 4 temas selecionados, quando o usuário desmarca um deles, então o contador volta a "3 de 4 selecionados", o botão de iniciar fica desabilitado novamente, e os demais temas voltam a ficar selecionáveis.
-- Dado um tema com menos de 15 questões no banco, quando a tela é exibida, então esse tema aparece desabilitado com um texto explicando o motivo, e ele nunca conta para o total de "selecionados".
+- Dado um tema sem nenhuma questão no banco, quando a tela é exibida, então esse tema aparece desabilitado com um texto explicando o motivo, e ele nunca conta para o total de "selecionados".
+- Dado um tema com entre 1 e 14 questões no banco, quando a tela é exibida, então esse tema aparece selecionável normalmente, com uma nota de complemento indicando quantas questões virão de outro tema.
 
 **Início do simulado**
 

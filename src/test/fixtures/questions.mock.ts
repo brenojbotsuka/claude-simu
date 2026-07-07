@@ -1,7 +1,7 @@
 import type { Question } from '@/domain/types'
 import { normalizeQuestion, type RawQuestion } from '@/repositories/JsonQuestionBankRepository'
 
-/** Temas com questões suficientes (>= 15) para serem selecionáveis. */
+/** Temas com questões suficientes (>= 15) para serem selecionáveis sem padding. */
 export const SELECTABLE_THEMES = [
   'Fundamentos de LLMs',
   'Prompt Engineering',
@@ -10,7 +10,7 @@ export const SELECTABLE_THEMES = [
   'Agentes',
 ]
 
-/** Tema propositalmente com menos de 15 questões, para exercitar o estado indisponível. */
+/** Tema propositalmente com menos de 15 (mas >= 1) questões, para exercitar a nota de complemento/padding. */
 export const UNDERSTAFFED_THEME = 'Avaliação e Métricas'
 
 function buildRawQuestions(theme: string, count: number): RawQuestion[] {

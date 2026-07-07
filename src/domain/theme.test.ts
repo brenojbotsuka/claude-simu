@@ -30,17 +30,22 @@ describe('deriveThemeSummaries', () => {
     }
   })
 
-  it('marca como não selecionável um tema com menos de 15 questões', () => {
-    const questions = [...makeQuestions('Fundamentos', 15), ...makeQuestions('Agentes', 10)]
+  it('marca como selecionável um tema com apenas 1 questão', () => {
+    const questions = [...makeQuestions('Fundamentos', 15), ...makeQuestions('Agentes', 1)]
 
     const summaries = deriveThemeSummaries(questions)
 
     const agentes = summaries.find((summary) => summary.theme === 'Agentes')
-    expect(agentes?.questionCount).toBe(10)
-    expect(agentes?.selectable).toBe(false)
+    expect(agentes?.questionCount).toBe(1)
+    expect(agentes?.selectable).toBe(true)
+  })
 
-    const fundamentos = summaries.find((summary) => summary.theme === 'Fundamentos')
-    expect(fundamentos?.selectable).toBe(true)
+  it('marca como não selecionável um tema com 0 questões (não aparece no resumo)', () => {
+    const questions = makeQuestions('Fundamentos', 15)
+
+    const summaries = deriveThemeSummaries(questions)
+
+    expect(summaries.find((summary) => summary.theme === 'Agentes')).toBeUndefined()
   })
 
   it('retorna lista vazia quando não há questões', () => {

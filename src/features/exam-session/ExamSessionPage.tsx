@@ -114,6 +114,7 @@ export function ExamSessionPage() {
             }
             hasNextUnanswered={hasNextUnanswered}
             onAdvance={() => void advanceToNextUnanswered(examSessionRepository)}
+            onViewResult={() => void handleFinalize('submitted')}
           />
         </div>
       </div>

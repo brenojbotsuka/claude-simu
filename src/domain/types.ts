@@ -20,6 +20,16 @@ export interface Question {
   /** Id da opção correta — permite embaralhar `options` na exibição sem quebrar a correção. */
   correctOptionId: string
   justification: string
+  /**
+   * Domínio de origem real da questão, presente **apenas** em cópias dentro
+   * de uma `ExamSession` quando a questão foi emprestada de outro domínio
+   * para completar uma seção com menos de {@link QUESTIONS_PER_THEME}
+   * questões próprias. `theme` continua sendo o domínio de exibição (a
+   * seção onde a questão aparece); `sourceTheme` é o domínio doador.
+   * Ausente/`undefined` para questões próprias do domínio da seção, e nunca
+   * preenchido pelo banco de questões (`QuestionBankRepository.getQuestions()`).
+   */
+  sourceTheme?: ThemeId
 }
 
 /** Resumo de um tema: quantas questões tem no banco e se pode ser selecionado (>= 15). */
