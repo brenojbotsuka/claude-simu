@@ -1,32 +1,93 @@
-# React + TypeScript + Vite
+# Claude-simu
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Claude-simu é um projeto front-end construído com React, TypeScript e Vite que serve como base para uma aplicação de simulação/exame. O repositório contém componentes reutilizáveis, páginas de sessão de exame, histórico, relatório e um banco de questões em `public/questoes.json`.
+Este README descreve rapidamente o que é o projeto, as tecnologias usadas e como executar as tarefas mais comuns (desenvolvimento, build, testes e Storybook).
 
-Currently, two official plugins are available:
+## Principais características
+- Exemplo de aplicação React com TypeScript.
+- Estrutura de features (ex: exam-session, exam-report, question-bank, home).
+- Uso de IndexedDB (via Dexie) para persistência local.
+- Testes unitários com Vitest e testes E2E com Playwright.
+- Storybook para desenvolvimento isolado de componentes.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tecnologias e dependências
+Dependências principais encontradas no projeto (veja `package.json` para a lista completa):
 
-## React Compiler
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- @tanstack/react-query
+- dexie (IndexedDB)
+- zod (validação)
+- zustand (state management)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Ferramentas de desenvolvimento e teste:
+- Vitest (testes unitários)
+- Playwright (testes E2E)
+- Storybook (componentes)
+- ESLint e Prettier (lint/format)
 
-## Expanding the Oxlint configuration
+## Como executar
+Observação: este projeto usa npm/yarn/pnpm de sua preferência. Os exemplos abaixo assumem npm. No Windows PowerShell, execute os comandos conforme mostrado.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+1) Instalar dependências
+```powershell
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+2) Rodar em modo de desenvolvimento (Vite)
+```powershell
+npm run dev
+```
+
+O servidor de desenvolvimento será iniciado (normalmente em http://localhost:5173). O Vite fornece HMR para desenvolvimento rápido.
+3) Build de produção
+
+```powershell
+npm run build
+```
+
+Este comando executa o TypeScript build (`tsc -b`) e, em seguida, constrói os artefatos com o Vite. Para pré-visualizar o build gerado:
+```powershell
+npm run preview
+```
+
+4) Testes unitários
+
+```powershell
+npm test
+# modo watch
+npm run test:watch
+```
+
+5) Testes E2E (Playwright)
+
+```powershell
+npm run test:e2e
+```
+
+6) Storybook (desenvolvimento de componentes)
+
+```powershell
+npm run storybook
+```
+
+7) Lint e formatação
+
+```powershell
+npm run lint
+npm run format
+```
+
+## Estrutura do repositório (resumo)
+
+- `src/` - código da aplicação
+  - `app/` - layout e componentes principais (TopBar, Sidebar, etc.)
+  - `components/` - componentes genéricos e UI
+  - `features/` - páginas e features (exam-session, question-bank, exam-report, home)
+  - `lib/` - utilitários e configuração do cliente de query
+  - `repositories/` - implementações de repositórios (IndexedDB, LocalStorage, JSON)
+  - `test/` - setup e fixtures para testes
+- `public/questoes.json` - banco de questões usado pelo repositório JSON
